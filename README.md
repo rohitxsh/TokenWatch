@@ -15,10 +15,12 @@ After editing any file, click the ↻ reload icon on the TokenWatch card in `chr
 | Service | Requests | Auth |
 |---|---|---|
 | Claude | `GET /api/organizations` → picks the org with `chat` capability; plan from `claude_pro` / `claude_max`<br>`GET /api/organizations/{uuid}/usage` → `limits[]` (`kind`, `percent`, `resets_at`) | cookies only |
-| ChatGPT | `GET /api/auth/session` → `accessToken` (kept in memory only, max 10 min)<br>`GET /backend-api/wham/usage` → `rate_limit.primary_window` (5-hour) / `secondary_window` (weekly): `used_percent`, `reset_at` (unix seconds) | `Authorization: Bearer <accessToken>` |
+| ChatGPT | `GET /api/auth/session` → `accessToken` (kept in memory only, max 10 min)<br>`GET /backend-api/wham/usage` → `rate_limit.primary_window` (5-hour) / `secondary_window` (weekly), labeled by `limit_window_seconds`: `used_percent`, `reset_at` (unix seconds) | `Authorization: Bearer <accessToken>` |
 | Gemini | `GET /app` (HTML) → XSRF token `SNlM0e` (kept in memory only, max 10 min)<br>`POST /_/BardChatUi/data/batchexecute?rpcids=jSf9Qc&rt=c`, form body `f.req=[[["jSf9Qc","[]",null,"generic"]]]&at=<token>` → `[2, [[?, fractionUsed, kind (1 = current, 2 = weekly), [[resetUnixSeconds, nanos]]], …], false]` | cookies + `at` token |
 
-Claude and ChatGPT show **5-hour limit** and **Weekly limit**. Gemini shows **Current limit** and **Weekly limit**, which are
+Claude and ChatGPT show **5-hour limit** and **Weekly limit**. Claude Max also shows per-model weekly limits,
+such as **Weekly limit (Fable)**, and its tier, such as Max 5x. ChatGPT Pro has no 5-hour limit, so it shows only
+**Weekly limit**. Gemini shows **Current limit** and **Weekly limit**, which are
 the two bars on gemini.google.com/usage; Gemini doesn't say how long its current window is. Gemini's plan isn't shown
 because it comes from a request that hasn't been captured yet. ChatGPT's numbers are the "Plan limits"
 on chatgpt.com/settings/usage?tab=overview, which ChatGPT says are shared across Codex, Work, Workspace Agents and

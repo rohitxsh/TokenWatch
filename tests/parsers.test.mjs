@@ -22,6 +22,22 @@ test('claude: limits[] array', () => {
   ]);
 });
 
+test('claude: Max per-model weekly_scoped limit (captured 2026-10-24)', () => {
+  const limits = parseClaude({
+    seven_day: { utilization: 2, resets_at: '2026-10-27T23:00:00.121198+00:00' },
+    limits: [
+      { kind: 'session', group: 'session', percent: 18, severity: 'normal', resets_at: '2026-10-24T20:10:00.143171+00:00', scope: null, is_active: true },
+      { kind: 'weekly_all', group: 'weekly', percent: 2, severity: 'normal', resets_at: '2026-10-27T23:00:00.143202+00:00', scope: null, is_active: false },
+      { kind: 'weekly_scoped', group: 'weekly', percent: 0, severity: 'normal', resets_at: '2026-10-27T23:00:00+00:00', scope: { model: { id: null, display_name: 'Fable' }, surface: null }, is_active: false },
+    ],
+  });
+  assert.deepEqual(limits.map((l) => [l.id, l.label, l.percentUsed]), [
+    ['session', '5-hour limit', 18],
+    ['weekly_all', 'Weekly limit', 2],
+    ['weekly_scoped:Fable', 'Weekly limit (Fable)', 0],
+  ]);
+});
+
 test('claude: falls back to top-level windows, ignores nulls', () => {
   const limits = parseClaude({ five_hour: { utilization: 40, resets_at: null }, seven_day: { utilization: 3, resets_at: '2026-10-20T23:00:00Z' }, seven_day_opus: null });
   assert.deepEqual(limits.map((l) => [l.id, l.percentUsed]), [['five_hour', 40], ['seven_day', 3]]);
@@ -31,6 +47,7 @@ test('claude: falls back to top-level windows, ignores nulls', () => {
 test('claude: org + plan', () => {
   assert.deepEqual(pickOrg([{ uuid: 'a', capabilities: ['api'] }, { uuid: 'b', capabilities: ['chat', 'claude_pro'] }]), { uuid: 'b', plan: 'Pro' });
   assert.equal(pickOrg([{ uuid: 'c', capabilities: ['chat', 'claude_max'] }]).plan, 'Max');
+  assert.equal(pickOrg([{ uuid: 'c', capabilities: ['chat', 'claude_max'], rate_limit_tier: 'default_claude_max_5x' }]).plan, 'Max 5x');
   assert.equal(pickOrg({ error: 'x' }), null);
 });
 
@@ -49,6 +66,19 @@ test('chatgpt: wham usage (Plan limits page)', () => {
   ]);
   assert.equal(limits[0].resetsAt, new Date(1792178503000).toISOString());
   assert.deepEqual(parseChatgpt({ rate_limit: null }), []);
+});
+
+test('chatgpt: Pro has only a weekly primary window (captured 2026-10-24)', () => {
+  const limits = parseChatgpt({
+    plan_type: 'prolite',
+    rate_limit: {
+      allowed: true, limit_reached: false,
+      primary_window: { used_percent: 0, limit_window_seconds: 604800, reset_after_seconds: 538065, reset_at: 1793395816 },
+      secondary_window: null,
+    },
+    additional_rate_limits: null,
+  });
+  assert.deepEqual(limits.map((l) => [l.id, l.label, l.percentUsed]), [['primary', 'Weekly limit', 0]]);
 });
 
 test('gemini: batchexecute jSf9Qc', () => {

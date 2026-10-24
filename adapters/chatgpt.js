@@ -5,6 +5,8 @@
 //        -> { plan_type: "plus",
 //             rate_limit: { primary_window:   { used_percent, limit_window_seconds: 18000,  reset_at: <unix s> },
 //                           secondary_window: { used_percent, limit_window_seconds: 604800, reset_at } }, ... }
+// Pro (captured 2026-10-24): plan_type "prolite", no 5-hour window; primary_window is the weekly one
+//   (limit_window_seconds: 604800) and secondary_window is null. Labels come from the window length, not the key.
 import { getJson, failed, result, num } from './common.js';
 
 const ORIGIN = 'https://chatgpt.com';
@@ -37,7 +39,8 @@ export async function fetchUsage() {
   }
 }
 
-const planName = (p) => (typeof p === 'string' && p ? p[0].toUpperCase() + p.slice(1) : null);
+const PLANS = { prolite: 'Pro' }; // chatgpt.com/settings/account shows "Pro" for plan_type "prolite"
+const planName = (p) => (typeof p === 'string' && p ? PLANS[p] || p[0].toUpperCase() + p.slice(1) : null);
 
 function windowLabel(secs) {
   if (secs === 604800) return 'Weekly limit';
