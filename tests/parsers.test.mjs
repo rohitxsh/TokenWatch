@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import { parseUsage as parseClaude, pickOrg } from '../adapters/claude.js';
 import { parseUsage as parseChatgpt } from '../adapters/chatgpt.js';
 import { parseUsage as parseGemini, unwrapRpc } from '../adapters/gemini.js';
-import { toRes } from '../adapters/common.js';
+import { toRes, tabRes, inTab } from '../adapters/common.js';
+import { parseUsage as parseClaudeApi, pickApiOrg } from '../adapters/claude-api.js';
+import { parseUsage as parseOpenaiApi } from '../adapters/openai-api.js';
 
 test('claude: limits[] array', () => {
   const limits = parseClaude({
@@ -101,4 +103,52 @@ test('common: toRes detects JSON and Cloudflare', () => {
   assert.equal(toRes(403, 'text/html', '<title>Just a moment...</title>').cloudflare, true);
   assert.equal(toRes(200, 'text/html', '<html>').ok, false);
   assert.equal(toRes(200, 'text/html', '<x>"SNlM0e":"tok"</x>', (t) => t.match(/"SNlM0e":"([^"]+)"/)?.[1] ?? null).json, 'tok');
+});
+
+test('claude api: spend vs own limit + credit balance (captured 2026-11-04)', () => {
+  const rows = parseClaudeApi(
+    { amount: 4068, resets_at: '2026-12-01T00:00:00Z' },
+    { spend_limits: [{ id: 'x', limit_usd: 10000, limit_action: 'notify_and_pause', type: 'self_selected_spend_limit' }], enforced_limit_usd: 50000 },
+    { amount: 5576, currency: 'USD', balance: { money: null, credits: { amount_minor: 5576, exponent: 2 } } },
+  );
+  assert.deepEqual(rows.map((l) => [l.id, l.label, l.percentUsed, l.text]), [
+    ['spend', 'Monthly spend', 40.7, '$40.68 of $100'],
+    ['credits', 'Credit balance', null, '$55.76 left'],
+  ]);
+  assert.equal(rows[0].resetsAt, '2026-12-01T00:00:00.000Z');
+});
+
+test('claude api: falls back to tier cap, then to plain spend; picks the api org', () => {
+  assert.equal(parseClaudeApi({ amount: 2500 }, { spend_limits: [], enforced_limit_usd: 50000 }, null)[0].percentUsed, 5);
+  assert.deepEqual(parseClaudeApi({ amount: 2500 }, null, null).map((l) => [l.percentUsed, l.text]), [[null, '$25']]);
+  assert.deepEqual(parseClaudeApi({ error: 'x' }, null, null), []);
+  assert.equal(pickApiOrg([{ uuid: 'a', capabilities: ['chat', 'claude_max'] }, { uuid: 'b', capabilities: ['api', 'api_individual'] }]), 'b');
+  assert.equal(pickApiOrg([{ uuid: 'a', capabilities: ['chat'] }]), null);
+});
+
+test('openai api: credit_grants (captured 2026-11-04)', () => {
+  const rows = parseOpenaiApi({
+    object: 'credit_summary', total_granted: 54.0, total_used: 0.0, total_available: 54.0, total_paid_available: 0.0,
+    grants: { object: 'list', data: [{ object: 'credit_summary', id: 'x', grant_amount: 54.0, used_amount: 0.0, effective_at: 1793460431.768395, expires_at: 1794904116.0 }] },
+  });
+  assert.deepEqual(rows.map((l) => [l.id, l.label, l.percentUsed, l.text]), [['credits', 'Credit balance', 0, '$54 left of $54']]);
+  assert.equal(parseOpenaiApi({ total_granted: 20, total_used: 7.5, total_available: 12.5 })[0].text, '$12.50 left of $20');
+  assert.equal(parseOpenaiApi({ total_granted: 20, total_used: 7.5, total_available: 12.5 })[0].percentUsed, 37.5);
+  assert.deepEqual(parseOpenaiApi({ error: { message: 'x' } }), []);
+});
+
+test('common: inTab skips tabs that fail or return no status; tabRes maps results', async () => {
+  const replies = { 1: () => { throw new Error('loading'); }, 2: () => ({ status: 0, error: 'boom' }), 3: () => ({ status: 401 }) };
+  globalThis.chrome = {
+    tabs: { query: async () => [{ id: 1 }, { id: 2 }, { id: 3 }] },
+    scripting: { executeScript: async ({ target }) => [{ result: replies[target.tabId]() }] },
+  };
+  assert.deepEqual(await inTab('https://x.test', () => {}), { status: 401 });
+  assert.equal(tabRes({ status: 401 }).ok, false);
+  assert.equal(tabRes({ status: 200, type: 'application/json', text: '{"a":1}' }).json.a, 1);
+  chrome.tabs.query = async () => [{ id: 2 }];
+  assert.deepEqual(await inTab('https://x.test', () => {}), { status: 0, error: 'boom', noTab: false });
+  chrome.tabs.query = async () => [];
+  assert.equal(tabRes(await inTab('https://x.test', () => {})).noTab, true);
+  delete globalThis.chrome;
 });

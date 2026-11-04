@@ -12,6 +12,12 @@
     label { display: block; margin: 6px 0; }
     input[type=number] { width: 70px; }
     .hint, #status { color: var(--muted); font-size: 12px; }
+    .svc { display: flex; align-items: center; gap: 6px; }
+    .svc label { flex: 1; margin: 6px 0; }
+    .svc button { padding: 0 8px; }
+    .group { margin-top: 10px; }
+    .sub { font-weight: 600; }
+    .group label { display: inline-block; margin: 4px 14px 4px 0; }
   </style>
 </head>
 <body>
@@ -24,10 +30,13 @@
   </fieldset>
   <fieldset>
     <legend>Toolbar badge</legend>
-    <label><input type="checkbox" id="badge"> Show highest % used on the toolbar icon</label>
+    <label><input type="checkbox" id="badge"> Show % used on the toolbar icon</label>
+    <div class="group" role="group" aria-labelledby="bp-h"><div id="bp-h" class="sub">Providers <span class="hint">(none ticked = all)</span></div><div id="badgeServices"></div></div>
+    <div class="group" role="group" aria-labelledby="bm-h"><div id="bm-h" class="sub">Metrics <span class="hint">(none ticked = any)</span></div><div id="badgeMetrics"></div></div>
+    <div class="hint">Metrics appear once that provider has been fetched.</div>
   </fieldset>
   <fieldset>
-    <legend>Services to show</legend>
+    <legend>Services to show (top to bottom)</legend>
     <div id="services"></div>
   </fieldset>
   <div id="status" role="status"></div>

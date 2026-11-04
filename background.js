@@ -1,9 +1,11 @@
 import * as claude from './adapters/claude.js';
 import * as chatgpt from './adapters/chatgpt.js';
 import * as gemini from './adapters/gemini.js';
+import * as claudeApi from './adapters/claude-api.js';
+import * as openaiApi from './adapters/openai-api.js';
 import { getSettings, level, COLORS, MIN_INTERVAL } from './shared.js';
 
-const ADAPTERS = { claude, chatgpt, gemini };
+const ADAPTERS = { claude, chatgpt, gemini, claudeApi, openaiApi };
 const FRESH_MS = 60 * 1000; // popup reopened within a minute reuses the cache
 const inflight = {};
 
@@ -49,11 +51,13 @@ async function refreshAll(force) {
 
 async function updateBadge() {
   const s = await getSettings();
-  const keys = Object.keys(ADAPTERS).filter((k) => s.services[k]).map((k) => 'result:' + k);
-  const stored = s.badge ? await chrome.storage.local.get(keys) : {};
+  const on = Object.keys(ADAPTERS).filter((k) => s.services[k]);
+  const picked = on.filter((k) => s.badgeServices.includes(k));
+  const svcs = picked.length ? picked : on; // ticked providers that are disabled are ignored
+  const stored = s.badge ? await chrome.storage.local.get(svcs.map((k) => 'result:' + k)) : {};
   const pcts = Object.values(stored)
     .filter((r) => r.status === 'ok')
-    .flatMap((r) => r.limits.map((l) => l.percentUsed))
+    .flatMap((r) => r.limits.filter((l) => !s.badgeMetrics.length || s.badgeMetrics.includes(l.label)).map((l) => l.percentUsed))
     .filter((p) => typeof p === 'number');
   if (!pcts.length) return chrome.action.setBadgeText({ text: '' });
   const max = Math.round(Math.max(...pcts));

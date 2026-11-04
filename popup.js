@@ -31,7 +31,8 @@ function limitRow(l, svcName) {
   return el('div', { class: 'limit' },
     el('div', { class: 'limit-top' },
       el('span', {}, l.label),
-      has ? el('span', { class: 'pct' }, `${Math.round(p)}% used`) : el('span', { class: 'muted' }, `not reported by ${svcName}`)),
+      has ? el('span', { class: 'pct' }, `${Math.round(p)}% used${l.text ? ' · ' + l.text : ''}`)
+        : l.text ? el('span', { class: 'pct' }, l.text) : el('span', { class: 'muted' }, `not reported by ${svcName}`)),
     has && el('div', { class: 'track', role: 'progressbar', 'aria-label': l.label, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(clamped) },
       el('div', { class: `fill ${level(p)}`, style: `width:${clamped}%` })),
     l.resetsAt && el('div', { class: 'reset' }, `Resets ${fmtTime(l.resetsAt)} · ${countdown(l.resetsAt)}`));
@@ -63,7 +64,7 @@ function card(key, r, raw) {
 
 async function render() {
   const s = await getSettings();
-  const keys = Object.keys(SERVICES).filter((k) => s.services[k]);
+  const keys = s.order.filter((k) => s.services[k]);
   const local = await chrome.storage.local.get(keys.map((k) => 'result:' + k));
   const session = await chrome.storage.session.get(keys.map((k) => 'raw:' + k));
   cards.replaceChildren(...(keys.length

@@ -15,28 +15,38 @@ export async function getJson(origin, path, init = {}, valid = () => true, parse
   }
   if (res.ok) return res;
 
+  const t = await inTab(origin, async (p, i) => {
+    try {
+      const r = await fetch(p, { ...i, credentials: 'include' });
+      return { status: r.status, type: r.headers.get('content-type'), text: await r.text() };
+    } catch (e) {
+      return { status: 0, error: String(e) };
+    }
+  }, [path, init]);
+  if (t.status) return { ...check(tabRes(t, parse), valid), viaTab: true };
+  return { ...res, noTab: t.noTab };
+}
+
+// Run `func(...args)` in each open tab of `origin` (MAIN world) until one returns `{ status, ... }` with a non-zero status.
+// For providers whose login lives in the page (e.g. a token in localStorage): `func` reads it and makes the calls there,
+// so the token never leaves the tab and only `func`'s return value comes back. `func` is serialized by executeScript,
+// so it must be self-contained. Never opens tabs. Returns `{ status: 0, noTab }` when no tab answered.
+export async function inTab(origin, func, args = []) {
   let tabs = [];
   try { tabs = await chrome.tabs.query({ url: origin + '/*', discarded: false }); } catch {}
+  let last = null;
   for (const tab of tabs) {
     try {
-      const [{ result }] = await chrome.scripting.executeScript({
-        target: { tabId: tab.id },
-        world: 'MAIN',
-        args: [path, init],
-        func: async (p, i) => {
-          try {
-            const r = await fetch(p, { ...i, credentials: 'include' });
-            return { status: r.status, type: r.headers.get('content-type'), text: await r.text() };
-          } catch (e) {
-            return { status: 0, error: String(e) };
-          }
-        },
-      });
-      if (result.status) return { ...check(toRes(result.status, result.type, result.text, parse), valid), viaTab: true };
+      const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', args, func });
+      if (result?.status) return result;
+      last = result?.error || last;
     } catch {} // tab still loading, crashed, or on an error page: try the next one
   }
-  return { ...res, noTab: !tabs.length };
+  return { status: 0, error: last || (tabs.length ? 'no open tab responded' : 'no open tab'), noTab: !tabs.length };
 }
+
+// Turn an inTab() result `{ status, type, text }` into the same shape getJson() returns.
+export const tabRes = (t, parse = parseJson) => (t.status ? toRes(t.status, t.type, t.text, parse) : { status: 0, ok: false, error: t.error, noTab: t.noTab });
 
 const check = (res, valid) => ({ ...res, ok: res.ok && !!valid(res.json) });
 
@@ -69,5 +79,7 @@ export function failed(service, host, r, raw) {
   return out('unavailable', `HTTP ${r.status} from ${host}.${hint}`);
 }
 
+// shortcut: formats as USD, which is all both API consoles show; add Intl currency if a non-USD org shows up.
+export const usd = (dollars) => '$' + dollars.toFixed(2).replace(/\.00$/, '');
 export const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 export const isoOrNull = (v) => (v && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
