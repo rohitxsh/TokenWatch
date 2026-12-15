@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-04
 
-TokenWatch shows your usage limits and API credit balances for Claude, ChatGPT, Gemini, the Claude Console and the OpenAI Platform in one popup. It does this with the sessions you are already signed in with in Chrome. This policy explains what data it handles and where that data goes.
+TokenWatch shows your usage limits and API credit balances for Claude, ChatGPT, Gemini, the Claude Console, the OpenAI Platform and the DeepSeek Platform in one popup. It does this with the sessions you are already signed in with in Chrome. This policy explains what data it handles and where that data goes.
 
 ## What data the extension handles
 
@@ -12,6 +12,7 @@ TokenWatch shows your usage limits and API credit balances for Claude, ChatGPT, 
 - chatgpt.com: TokenWatch gets a short-lived access token from chatgpt.com and sends it back only to chatgpt.com. It keeps the token in memory for at most 10 minutes and never writes it to disk.
 - gemini.google.com: TokenWatch reads a request token from the Gemini page and sends it back only to gemini.google.com. It keeps the token in memory for at most 10 minutes and never writes it to disk.
 - platform.openai.com (off by default): the request runs inside a platform.openai.com tab you already have open, using the dashboard login stored in that page. The login token never leaves that tab. Only the credit balance comes back to the extension.
+- platform.deepseek.com (off by default): works the same way, inside a platform.deepseek.com tab you already have open. The login token never leaves that tab. Only the balance and total cost come back to the extension.
 
 **Website content.** From each of those sites, TokenWatch reads your plan name, how much of each usage limit you have used, when each limit resets, and your API spend, spend limit and credit balance.
 
@@ -30,7 +31,7 @@ Saved usage figures are overwritten on every refresh. To delete everything Token
 
 ## Not affiliated
 
-TokenWatch is an independent project. It is not affiliated with, endorsed by or sponsored by Anthropic, OpenAI or Google. Claude, ChatGPT and Gemini are trademarks of their respective owners.
+TokenWatch is an independent project. It is not affiliated with, endorsed by or sponsored by Anthropic, OpenAI, Google or DeepSeek. Claude, ChatGPT and Gemini are trademarks of their respective owners.
 
 ## Changes
 

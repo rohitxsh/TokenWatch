@@ -6,6 +6,8 @@ export const SERVICES = {
   claudeApi: { name: 'Claude API', host: 'platform.claude.com', url: 'https://platform.claude.com/dashboard' },
   openaiApi: { name: 'OpenAI API', host: 'platform.openai.com', url: 'https://platform.openai.com/settings/organization/billing/overview',
     off: true, note: 'Off by default: only refreshes while a platform.openai.com tab is open, because its dashboard login lives in that page.' },
+  deepseekApi: { name: 'DeepSeek API', host: 'platform.deepseek.com', url: 'https://platform.deepseek.com/usage',
+    off: true, note: 'Off by default: only refreshes while a platform.deepseek.com tab is open, because its dashboard login lives in that page.' },
 };
 
 export const MIN_INTERVAL = 5;

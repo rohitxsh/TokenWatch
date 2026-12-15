@@ -22,6 +22,7 @@ FEATURES
 • Gemini: current and weekly limits
 • Claude Console: this month's API spend against your spend limit, and your prepaid credit balance
 • OpenAI Platform (optional, off by default): your API credit balance
+• DeepSeek Platform (optional, off by default): your API balance and total cost
 • A reset time and countdown for every limit
 • Green, amber and red bars as you approach a limit
 • A toolbar badge with your highest usage. Choose which services and limits it covers
@@ -38,9 +39,9 @@ PRIVACY
 TokenWatch reads your usage only from the sites you are already signed in to, and only from your own account. Your usage figures and settings stay on your device. Nothing is sent to the developer or any third party. No analytics, no tracking, no API keys.
 
 PERMISSIONS
-• "Read and change your data on claude.ai, chatgpt.com, gemini.google.com, platform.claude.com and platform.openai.com": needed to request your usage and credit figures from those sites. TokenWatch does not access any other site.
+• "Read and change your data on claude.ai, chatgpt.com, gemini.google.com, platform.claude.com, platform.openai.com and platform.deepseek.com": needed to request your usage and credit figures from those sites. TokenWatch does not access any other site.
 
-TokenWatch is an independent project and is not affiliated with, endorsed by or sponsored by Anthropic, OpenAI or Google. Claude, ChatGPT and Gemini are trademarks of their respective owners.
+TokenWatch is an independent project and is not affiliated with, endorsed by or sponsored by Anthropic, OpenAI, Google or DeepSeek. Claude, ChatGPT and Gemini are trademarks of their respective owners.
 
 SUPPORT
 Report a problem or suggest a feature: https://github.com/rohitxsh/TokenWatch/issues
@@ -68,8 +69,8 @@ Shows the user's own usage limits and API credit balances for the AI services th
 |---|---|
 | storage | Saves the user's settings (services shown, card order, refresh interval, badge choices) and the latest usage figures on the device, so the popup opens instantly and the toolbar badge can show the highest usage. |
 | alarms | Refreshes usage in the background on the interval the user picks (default 15 minutes, minimum 5) so the toolbar badge stays current. The user can turn this off in Options. |
-| scripting | When a background request to a supported site fails (for example when the site only accepts requests from a page that has passed its security check), TokenWatch repeats the same usage request inside a tab of that site the user already has open and reads only the response. For platform.openai.com, whose login is kept inside the page, the request always runs in the open tab so the login token never leaves the page. Only used on the five hosts below. The extension never opens tabs on its own. |
-| Host permissions | Each host is a site whose usage TokenWatch shows: claude.ai (Claude plan limits), chatgpt.com (ChatGPT plan limits), gemini.google.com (Gemini limits), platform.claude.com (Claude Console spend and credits), platform.openai.com (OpenAI API credit balance). It only requests the usage and billing data of the user's own account on these sites. |
+| scripting | When a background request to a supported site fails (for example when the site only accepts requests from a page that has passed its security check), TokenWatch repeats the same usage request inside a tab of that site the user already has open and reads only the response. For platform.openai.com and platform.deepseek.com, whose login is kept inside the page, the request always runs in the open tab so the login token never leaves the page. Only used on the six hosts below. The extension never opens tabs on its own. |
+| Host permissions | Each host is a site whose usage TokenWatch shows: claude.ai (Claude plan limits), chatgpt.com (ChatGPT plan limits), gemini.google.com (Gemini limits), platform.claude.com (Claude Console spend and credits), platform.openai.com (OpenAI API credit balance), platform.deepseek.com (DeepSeek API balance and total cost). It only requests the usage and billing data of the user's own account on these sites. |
 
 **Remote code:** No, I am not using remote code. All JavaScript is in the package.
 
@@ -91,7 +92,7 @@ Visibility: Public. Regions: all regions. Free.
 
 ## Test instructions tab (for the reviewer)
 ```
-TokenWatch shows usage for accounts the user is already signed in to in Chrome. To see data, sign in to any of claude.ai, chatgpt.com or gemini.google.com in the same browser, then click the TokenWatch icon. Without a signed-in account each card shows "Not logged in" and a button that opens the site. OpenAI Platform is off by default. Turn it on in Options; it needs an open platform.openai.com tab while signed in.
+TokenWatch shows usage for accounts the user is already signed in to in Chrome. To see data, sign in to any of claude.ai, chatgpt.com or gemini.google.com in the same browser, then click the TokenWatch icon. Without a signed-in account each card shows "Not logged in" and a button that opens the site. OpenAI Platform is off by default. Turn it on in Options; it needs an open platform.openai.com tab while signed in. DeepSeek Platform is the same: off by default, and it needs an open platform.deepseek.com tab.
 ```
 
 ## Version history

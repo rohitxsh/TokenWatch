@@ -3,9 +3,10 @@ import * as chatgpt from './adapters/chatgpt.js';
 import * as gemini from './adapters/gemini.js';
 import * as claudeApi from './adapters/claude-api.js';
 import * as openaiApi from './adapters/openai-api.js';
+import * as deepseekApi from './adapters/deepseek-api.js';
 import { getSettings, level, COLORS, MIN_INTERVAL } from './shared.js';
 
-const ADAPTERS = { claude, chatgpt, gemini, claudeApi, openaiApi };
+const ADAPTERS = { claude, chatgpt, gemini, claudeApi, openaiApi, deepseekApi };
 const FRESH_MS = 60 * 1000; // popup reopened within a minute reuses the cache
 const inflight = {};
 

@@ -8,6 +8,7 @@ import { parseUsage as parseGemini, unwrapRpc } from '../adapters/gemini.js';
 import { toRes, tabRes, inTab } from '../adapters/common.js';
 import { parseUsage as parseClaudeApi, pickApiOrg } from '../adapters/claude-api.js';
 import { parseUsage as parseOpenaiApi } from '../adapters/openai-api.js';
+import { parseUsage as parseDeepseekApi } from '../adapters/deepseek-api.js';
 
 test('claude: limits[] array', () => {
   const limits = parseClaude({
@@ -135,6 +136,21 @@ test('openai api: credit_grants (captured 2026-11-04)', () => {
   assert.equal(parseOpenaiApi({ total_granted: 20, total_used: 7.5, total_available: 12.5 })[0].text, '$12.50 left of $20');
   assert.equal(parseOpenaiApi({ total_granted: 20, total_used: 7.5, total_available: 12.5 })[0].percentUsed, 37.5);
   assert.deepEqual(parseOpenaiApi({ error: { message: 'x' } }), []);
+});
+
+test('deepseek api: get_user_summary (captured 2026-12-15)', () => {
+  const rows = parseDeepseekApi({ code: 0, msg: '', data: { biz_code: 0, biz_msg: '', biz_data: {
+    normal_wallets: [{ currency: 'USD', balance: '7.7020570400000000', token_estimation: '0' }],
+    bonus_wallets: [{ currency: 'USD', balance: '0', token_estimation: '0' }],
+    total_costs: [{ currency: 'USD', amount: '2.2979429600000000' }],
+  }, biz_toast: null }, toast: null });
+  assert.deepEqual(rows.map((l) => [l.id, l.label, l.percentUsed, l.text]), [
+    ['credits', 'Credit balance', null, '$7.70 left'],
+    ['cost', 'Total cost', null, '$2.30'],
+  ]);
+  const cny = parseDeepseekApi({ data: { biz_data: { normal_wallets: [{ currency: 'CNY', balance: '10' }], bonus_wallets: [{ currency: 'CNY', balance: '5.5' }], total_costs: [] } } });
+  assert.deepEqual(cny.map((l) => l.text), ['15.50 CNY left']);
+  assert.deepEqual(parseDeepseekApi({ code: 40003, msg: 'x', data: null }), []);
 });
 
 test('common: inTab skips tabs that fail or return no status; tabRes maps results', async () => {
